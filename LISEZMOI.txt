@@ -1,0 +1,94 @@
+LA BESACE, boîte à outils pour Dofus
+
+INSTALLER
+1. Lance LaBesace-Installateur.exe et suis les étapes. Pas besoin d'être administrateur.
+2. Windows peut afficher « Windows a protégé votre ordinateur », car l'app n'est pas signée.
+   Clique « Informations complémentaires » puis « Exécuter quand même ».
+Sans installateur : pose LaBesace.exe dans un dossier à toi (pas dans celui du jeu) et double-clique dessus.
+
+METTRE À JOUR
+La Besace cherche une nouvelle version au démarrage puis toutes les 6 heures, la télécharge et la vérifie.
+Un bouton « Version prête : redémarrer » apparaît dans le menu. Sinon elle s'ouvre au lancement suivant.
+Tes données sont conservées. Ça se coupe dans Réglages, « Version de l'app ».
+
+PLUSIEURS PERSONNAGES
+La liste en haut à droite choisit le personnage affiché. Chacun garde son équipement, son niveau, ses quêtes,
+ses métiers et ses kamas. Pendant un scan, la Besace lit le nom et bascule sur le bon personnage, ou en crée un.
+Un scan n'efface jamais un autre personnage. Tu peux corriger le choix avant d'enregistrer.
+
+OVERLAY
+Règle Dofus en mode fenêtré ou plein écran fenêtré.
+Ctrl+Alt+B : afficher ou cacher la Besace.
+Ctrl+Alt+O : activer ou quitter l'overlay (petite fenêtre au-dessus du jeu).
+
+SCANNER TON PERSONNAGE (Dofus 3)
+1. Équipement, « Scanner mon personnage », lance le scan (ou Ctrl+Alt+S).
+2. Suis les consignes affichées par-dessus Dofus : caractéristiques (ton niveau est lu ici), inventaire,
+   métiers, quêtes. L'ordre est libre, et tu peux décocher ce qui ne t'intéresse pas. « Mon profil » est lu aussi.
+3. Pour les longues listes, fais défiler jusqu'en bas puis ferme le panneau : c'est ce qui valide l'étape.
+4. Facultatif : coche « Jets exacts » pour lire les vraies valeurs en survolant tes objets portés.
+5. Vérifie dans la Besace, puis « Enregistrer dans la Besace ».
+La Besace ne doit pas recouvrir les panneaux. C'est toi qui presses les touches, l'app n'en envoie aucune.
+Si une infobulle est illisible, l'image de la zone d'inventaire est gardée dans diagnostic.png, à côté de l'app.
+Elle reste sur ton PC et sert seulement à corriger la lecture.
+Si une touche affichée est fausse, corrige-la dans Réglages.
+
+OÙ TROUVER UN OBJET (Dofus 3)
+Clique un objet porté, puis « Où le trouver, recette » : monstres, niveaux, taux, zones, conditions, recette.
+Chaque composant est cliquable et indique lui aussi où l'obtenir. Pareil dans Crafts.
+Les taux sont les taux de base, à 100 de prospection, d'après DofusDB.
+
+KAMAS (Dofus 3)
+« Lire mes kamas en jeu », puis ouvre ton inventaire : le montant du bas est lu. L'écart avec ton solde est noté.
+
+MENU
+Garde le clic une demi-seconde sur une catégorie, puis glisse-la où tu veux.
+
+AVENTURE
+Pour chaque Dofus : toutes les quêtes dans l'ordre, prérequis compris, avec positions, objectifs et objets.
+Les quêtes lues au scan sont cochées, et les succès de quêtes en sont déduits.
+
+SUIVI DE QUÊTE PAR-DESSUS LE JEU
+Une petite boussole reste à l'écran tant que la Besace est ouverte. Clique dessus pour ouvrir le panneau.
+Barre du haut : « Meilleur trajet » ou une quête précise. La flèche montre où aller, le texte dit quoi faire.
+Meilleur trajet : enchaîne les objectifs de toutes tes quêtes suivies en faisant le moins de cartes, et recalcule à
+chaque étape. « Passer » met l'objectif affiché de côté. Les distances sont à vol d'oiseau : ni obstacles, ni zaaps.
+Elle ne sait pas si tu as déjà les objets ou ingrédients demandés.
+Copie automatique : à chaque nouvel objectif sur une autre carte, /travel est copié. Une ligne verte le confirme.
+Dans le chat : Ctrl+V, puis Entrée. Double-clic sur le panneau : recopie la commande.
+Les deux options se coupent dans Réglages.
+Le tiret réduit le panneau en boussole et arrête la lecture des quêtes. Panneau et boussole se déplacent en les glissant.
+Garde visibles le panneau « Quêtes suivies » et les coordonnées en haut à gauche.
+Boussole et panneau n'apparaissent pas dans les captures d'écran ni dans un stream.
+Pour retirer la boussole : Réglages, « Afficher la boussole à l'écran ».
+
+OPTIMISER MON ÉQUIPEMENT (Dofus 3)
+Page Équipement, bouton « Optimiser mon équipement » : coche un élément (mono), deux (bi) ou plus (multi), ton niveau
+et ta priorité. La Besace cherche la meilleure combinaison, bonus de panoplies et conditions compris.
+La proposition devient un nouvel équipement, comparé à l'actuel : rien n'est écrasé.
+Calcul avec des jets moyens et un familier au maximum. Les prix et les effets écrits en texte ne comptent pas.
+
+PASTILLES SUR LES SORTS (Dofus 3)
+La Besace reconnaît les icônes de ta barre de sorts, pour toutes les classes, et pose dessus une ou deux pastilles :
+dégâts (couleur de l'élément), retrait PA ou PM, soin, bouclier, buff, debuff, invocation, placement.
+Le debuff ne s'affiche que sur les sorts qui ne font pas de dégâts, et le bouclier que sur ceux qui donnent
+vraiment des PV violets. Réduire les dommages ou rendre invulnérable compte comme un buff.
+Les clics passent au travers. Rien n'est modifié dans le jeu : c'est un calque posé par-dessus.
+Page « Sorts » : légende, taille, formes, correction d'un sort, et la case pour tout couper.
+Si tu déplaces la barre, compte quelques secondes avant que les pastilles la retrouvent.
+
+ÉLEVAGE
+Arbre des 66 Dragodindes (glisse pour te déplacer, molette pour zoomer), et pour celle que tu vises : captures, accouplements, clonages et composants.
+
+SI L'APP SE FIGE OU PLANTE
+Réglages, « Journal » : ouvre le dossier ou copie le journal. Il dit quand ça s'est figé et pendant quoi.
+
+TES DONNÉES
+Elles restent sur ton PC, dans %APPDATA%\LaBesace. Internet sert aux mises à jour, aux icônes et à l'Almanax. Export possible dans Réglages.
+
+CE QUE L'APP NE FAIT PAS
+Elle n'accède ni à la mémoire du jeu ni au réseau, ne modifie aucun de ses fichiers, et n'envoie ni touche ni clic.
+Le scan, le suivi de quête et les pastilles lisent l'image affichée à l'écran. Rien ne quitte ton PC.
+Ankama n'a pas validé cet outil : tu l'utilises à tes risques.
+
+Outil de fan, non affilié à Ankama. Données : dofusdude, DofusDB, retro-craft, dofuselevage.fr (croisements). Lecture de texte : Tesseract (licence Apache 2.0).

@@ -1,0 +1,27 @@
+name: Publier
+on:
+  push:
+    branches: [main]
+    paths: [version.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publier
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: sh build/publier.sh
+      - name: Publier la version si elle est nouvelle
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(tr -d ' \r\n' < version.txt)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "La version $V existe deja"; exit 0; fi
+          node -p 'JSON.parse(require("fs").readFileSync("sortie/version.json")).notes' > /tmp/notes.txt
+          gh release create "v$V" sortie/LaBesace.exe sortie/LaBesace-Installateur.exe sortie/version.json --title "La Besace $V" --notes-file /tmp/notes.txt

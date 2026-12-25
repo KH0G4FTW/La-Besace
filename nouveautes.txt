@@ -1,0 +1,10 @@
+1.9
+Plusieurs personnages, reconnus tout seuls pendant le scan.
+Où trouver chaque objet, sa recette et ses composants.
+Lecture des kamas dans l'inventaire.
+Arbre d'élevage à déplacer et à zoomer, menu réorganisable, icônes dans Crafts.
+Moins de blocages, et un journal pour comprendre ceux qui restent.
+Mises à jour automatiques.
+
+1.8
+Optimiseur d'équipement.
