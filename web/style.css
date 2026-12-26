@@ -113,3 +113,4 @@ kbd{font:600 13px var(--num);background:var(--encre);color:var(--cuir);border-ra
 .butins{list-style:none;margin:0;padding:0}.butins li{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:6px 0;border-bottom:1px solid #3a504b}.butins small{grid-column:1/-1;color:var(--gris)}
 .nomico{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:2px 0;color:inherit}button.nomico:hover span:last-child{text-decoration:underline;text-underline-offset:3px}.nomico small{display:block;color:var(--gris)}.nomico .ico{flex:none}
 @media (max-width:760px){#rail .maj{margin:0}#top .perso{max-width:150px}}
+.tourk{border-left:3px solid var(--kama);padding:2px 0 2px 12px}.tourk h3{margin:0 0 3px}.tourk p{margin:0 0 4px}

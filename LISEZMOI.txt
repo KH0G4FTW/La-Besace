@@ -67,6 +67,10 @@ Page Équipement, bouton « Optimiser mon équipement » : coche un élément (m
 et ta priorité. La Besace cherche la meilleure combinaison, bonus de panoplies et conditions compris.
 La proposition devient un nouvel équipement, comparé à l'actuel : rien n'est écrasé.
 Calcul avec des jets moyens et un familier au maximum. Les prix et les effets écrits en texte ne comptent pas.
+Classe : choisis-la en haut (celle du personnage scanné est proposée). Le calcul cherche alors le meilleur tour possible
+avec les vrais sorts de la classe (Dofus 3.8.4.9, données DofusDB) : coût en PA, limites de lancer, variantes, critiques.
+Pour l'Osamodas, les invocations comptent, avec la part de caractéristiques qu'elles reprennent (50, 75 ou 100 %).
+Le tour utilisé est affiché dans le résultat.
 
 PASTILLES SUR LES SORTS (Dofus 3)
 La Besace reconnaît les icônes de ta barre de sorts, pour toutes les classes, et pose dessus une ou deux pastilles :

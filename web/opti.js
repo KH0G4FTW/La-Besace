@@ -1,6 +1,6 @@
 /* La Besace : cherche le meilleur équipement pour un niveau et des éléments, panoplies comprises. */
 (function (root, make) { if (typeof module === 'object') module.exports = make(require('./core.js')); else root.Opti = make(root.Core); })(this, function (C) {
-  const DIM = [12, 8, 31, 28, 9, 10, 45, 13, 22, 36, 32, 29, 30, 49, 48, 61, 27, 47, 38, 62, 93, 71, 40, 41, 121, 34, 63, 37, 17, 16, 33, 15, 14, 82, 60, 46, 70, 65, 108, 24, 25, 26, 59, 75, 39, 64, 50, 249, 220], AT = {}; DIM.forEach((k, i) => AT[k] = i); const N = DIM.length;
+  const DIM = [12, 8, 31, 28, 9, 10, 45, 13, 22, 36, 32, 29, 30, 49, 48, 61, 27, 47, 38, 62, 93, 71, 40, 41, 121, 34, 63, 37, 17, 16, 33, 15, 14, 82, 60, 46, 70, 65, 108, 24, 25, 26, 59, 75, 39, 64, 50, 249, 220, 106, 112], AT = {}; DIM.forEach((k, i) => AT[k] = i); const N = DIM.length;
   const ELEM = { terre: [45, 48], feu: [13, 61], eau: [22, 27], air: [36, 47] }, NAME = { terre: 'Terre', feu: 'Feu', eau: 'Eau', air: 'Air' };
   const SLOTS = ['chapeau', 'cape', 'amulette', 'anneau1', 'anneau2', 'ceinture', 'bottes', 'arme', 'bouclier', 'familier', 'dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'], KIND = SLOTS.map(s => s.replace(/\d$/, ''));
   const STYLE = { degats: ['Dégâts', 1, .3], equilibre: ['Équilibré', 1, .75], tank: ['Résistant', .55, 1] };
@@ -18,15 +18,61 @@
     return expr();
   }
 
+  /* ---------- classe : meilleur tour possible pour un nombre de PA et de points d'invocation, avec les vrais dégâts des sorts ---------- */
+  const LET = { terre: 't', feu: 'f', eau: 'e', air: 'a' }, LAST = 3, ALIVE = .8; // une invocation est payée une fois et compte pour 3 tours, en tapant 4 fois sur 5
+  const at = (l, L) => { let b = null; for (const x of l) if (x[0] <= L) b = x; return b; };
+  function kit(K, L, el, own) {
+    const refs = [[1, 1, 1], [1.35, .5, .4], [.7, 1.5, 1.6]].map(([s, f, c]) => ({ st: (own + 2.8 * L) * s, fl: .42 * L * f, cc: (.05 + .0018 * L) * c, dc: .2 * L * c }));
+    const coef = (h, c0, E) => { const o = { A: 0, B: 0, N: 0, K: 0, C: 0, tr: 0 }; for (const [e, a, c, n, t] of h) { if (e !== E && e !== 'm' && !(e === 'n' && E === 't')) continue; const q = c0 / 100; o.A += a + q * (c - a); o.B += c0 ? c - a : 0; o.N += n; o.K += n * q; o.C += c0 ? n : 0; o.tr ||= t; } return o; };
+    const val = (o, R, r = 1, base = 0) => { const P = 1 + (base + r * R.st) / 100, C = r * R.cc; return (o.A + C * o.B) * P + o.N * r * R.fl + (o.K + C * o.C) * r * R.dc; };
+    // meilleur enchaînement pour chaque nombre de PA ; un sort et sa variante s'excluent
+    const chain = (list, max, R, r, base) => { const by = new Map(); list.forEach(x => by.has(x.p) ? by.get(x.p).push(x) : by.set(x.p, [x])); let T = Array.from({ length: max + 1 }, () => ({ v: 0, l: [] })); for (const g of by.values()) { const N = T.slice(); for (const x of g) { const w = val(x.o, R, r, base) / x.cd; for (let k = 1; k <= x.lim && k * x.ap <= max; k++) for (let a = k * x.ap; a <= max; a++) { const q = T[a - k * x.ap], v = q.v + k * w; if (v > N[a].v + 1e-9) N[a] = { v, l: [...q.l, [x, k]] }; } } T = N; } for (let a = 1; a <= max; a++) if (T[a - 1].v > T[a].v) T[a] = T[a - 1]; return T; };
+    const lim = (a, b) => Math.min(a || 9, b || 9), plans = {}; let any = false;
+    for (const E of el.map(e => LET[e])) {
+      let sp = K.s.map(([n, p, l]) => { const x = at(l, L); return x && { n, p, ap: Math.max(1, x[1]), lim: lim(x[3], x[4]), cd: 1, cool: x[5], bo: x[6], d: x[7], o: coef(x[8], x[2], E) }; }).filter(x => x && x.o.A > 0); const quick = sp.filter(x => x.cool < 2); if (quick.length) sp = quick; else sp.forEach(x => { x.cd = Math.max(1, x.cool); });
+      const su = K.i.map(([n, cost, l]) => { const x = at(l, L); if (!x) return null; const [, ap, cd, pa, r, ci, base, atk] = x, b = base[{ t: 45, f: 13, e: 22, a: 36 }[E]] || 0, best = r ? null : Math.max(0, ...Object.values(base)); const list = atk.map((q, i) => ({ p: i, ap: q[0], lim: lim(q[2], q[3]), cd: 1, d: q[4], o: coef(q[5].map(h => r ? h : ['m', ...h.slice(1)]), q[1], E) })).filter(q => q.o.A > 0); return list.length ? { n, cost, ap, max: cost && r ? Math.max(1, Math.ceil(LAST / cd)) : 1, pa, r, ci, b: r ? b : best, list } : null; }).filter(Boolean);
+      if (!sp.length && !su.length) return null; any = true;
+      const grid = [], seen = new Map(), summ = R => su.map(q => ({ q, t: chain(q.list, q.pa, R, q.r, q.b)[q.pa] }));
+      const cooked = refs.map(R => ({ R, rot: chain(sp, 12, R, 1, 0), su: summ(R) }));
+      const sets = []; (function go(i, cur, pi, ap, zero) { if (i === su.length) { sets.push({ cur, pi, ap }); return; } for (let k = 0; k <= su[i].max; k++) { if (pi + k * su[i].cost > 6 || (!su[i].cost && zero + k > 2)) break; go(i + 1, k ? [...cur, [i, k]] : cur, pi + k * su[i].cost, ap + k * su[i].ap / LAST, zero + (su[i].cost ? 0 : k)); } })(0, [], 0, 0, 0);
+      for (let a = 0; a <= 12; a++) { grid[a] = []; for (let P = 0; P <= (su.length ? 6 : 0); P++) {
+        const out = []; for (const k of cooked) {
+          let b = null; for (const s of sets) { if (s.pi > P || s.ap > a) continue; const left = a - s.ap, lo = Math.floor(left), f = left - lo, rv = k.rot[lo].v * (1 - f) + k.rot[Math.min(12, lo + 1)].v * f, v = rv + s.cur.reduce((z, [i, n]) => z + k.su[i].t.v * n * ALIVE, 0); if (!b || v > b.v + 1e-9) b = { v, s, lo, f }; }
+          if (!b) continue; const rot = [[k.rot[b.lo], 1 - b.f], [k.rot[Math.min(12, b.lo + 1)], b.f]].filter(q => q[1] > 0), id = JSON.stringify([rot.map(([q, w]) => [q.l.map(([x, n]) => [x.p, x.n, n]), w]), b.s.cur]); let pl = seen.get(id); if (!pl) { pl = pack(rot, a - b.s.ap, b.s.cur.map(([i, n]) => [k.su[i], n])); seen.set(id, pl); } if (!out.includes(pl)) out.push(pl);
+        } grid[a][P] = out; } }
+      plans[E] = grid;
+    }
+    return any ? plans : null;
+  }
+  // Un tour réduit à quelques nombres par groupe (le personnage, ses pièges, chaque famille d'invocations), pour noter très vite.
+  function pack(rot, ap, su) {
+    const G = new Map(), add = (key, r, ci, b, tr, o, w, d) => { let g = G.get(key); if (!g) G.set(key, g = { r, ci, b, tr, A: 0, B: 0, N: 0, K: 0, C: 0, D: 0 }); for (const k of 'ABNKC') g[k] += o[k] * w; g.D += o.A * w * d; };
+    let bo = 0, me = 0, tot = 0; for (const [t, w] of rot) { const used = t.l.reduce((s, [x, n]) => s + x.ap * n, 0), more = used ? 1 + .5 * Math.max(0, ap - used) / used : 1; for (const [x, n] of t.l) { const z = n * w * Math.min(more, 1.5) / x.cd; add('p' + x.o.tr, 1, 1, 0, x.o.tr, x.o, z, x.d); tot += x.o.A * z; if (x.bo) bo += x.o.A * z; if (!x.d) me += x.o.A * z; } }
+    for (const [s, n] of su) for (const [x, k] of s.t.l) add(['i', s.q.r, s.q.ci, s.q.b].join(), s.q.r, s.q.ci, s.q.b, 0, x.o, k * n * ALIVE, x.d);
+    return { g: [...G.values()].map(g => ({ ...g, D: g.A ? g.D / g.A : .5 })), bo: tot ? bo / tot : 0, me: tot ? me / tot : 0, spells: (rot.sort((a, b) => b[1] - a[1])[0]?.[0].l || []).map(([x, n]) => [x.n, n]), summons: su.map(([s, n]) => [s.q.n, n]) };
+  }
+
   function model(o) { // o : { level, elements, style }
     const L = o.level, el = o.elements, [, ea, eb] = STYLE[o.style] || STYLE.equilibre, own = invest(5 * (L - 1) / el.length | 0), base = vec([[12, L >= 100 ? 7 : 6], [8, 3], [28, 1], [25, 100], ...el.map(e => [ELEM[e][0], own]), ...(o.scroll ? [45, 13, 22, 36].map(k => [k, 100]) : [])]);
     const spell = 9 + .125 * L, life = 50 + 5 * L, foe = 22 + L, ES = el.map(e => ELEM[e].map(k => AT[k])), a = k => AT[k], RES = [34, 63, 37, 17, 16].map(a), FIX = [33, 15, 14, 82, 60].map(a);
+    const Z = o.kit ? kit(o.kit, L, el, own) : null, ltr = el.map(e => LET[e]), TP = AT[106], TF = AT[112];
     const [PA, PM, PO, INV, VI, SA, PU, CR, DO, DC, SO, DI, ME, HE, IN, PP, TA, FU, EA, EM, RA, RM, RC, RP, RD, RZ, PW] = [12, 8, 31, 28, 9, 10, 32, 29, 30, 38, 93, 71, 40, 121, 24, 25, 26, 59, 75, 39, 64, 50, 46, 70, 108, 65, 62].map(a);
     // dégâts d'un tour, moyenne des éléments choisis qui pénalise un élément laissé de côté
-    const damage = v => { const c = Math.max(0, Math.min(1, .1 + v[CR] / 100)), m = 1 + (v[SO] + .5 * v[DI] + .5 * v[ME]) / 100; let s = 0; for (const [st, fl] of ES) { const p = 1 + Math.max(0, v[st] + v[PU]) / 100, d = Math.max(1, ((1 - c) * spell * p + c * (1.2 * spell * p + v[DC]) + v[DO] + v[fl]) * m); s += 1 / d; } return ES.length / s * Math.max(1, Math.min(12, v[PA])) / 3.5; };
+    const planOf = (v, i) => { // le meilleur tour pour cet élément, avec ces caractéristiques
+      const [st, fl] = ES[i], row = Z[ltr[i]][Math.max(0, Math.min(12, Math.round(v[PA])))], l = row[Math.max(0, Math.min(row.length - 1, Math.round(v[INV])))], S = Math.max(0, v[st] + v[PU]), F = v[DO] + v[fl], CC = Math.max(0, v[CR]) / 100, so = v[SO], di = v[DI], me = v[ME]; let bv = 0, bp = null;
+      for (const p of l) { let s = 0; for (const g of p.g) { const P = 1 + (g.b + g.r * (S + (g.tr ? v[TP] : 0))) / 100, c = g.ci ? Math.min(.9, g.r * CC) : 0; s += ((g.A + c * g.B) * P + g.N * g.r * (F + (g.tr ? v[TF] : 0)) + (g.K + c * g.C) * g.r * v[DC]) * (1 + g.r * (so + di * g.D + me * (1 - g.D)) / 100); } if (s > bv) { bv = s; bp = p; } }
+      return [bv, bp];
+    };
+    const damageK = v => { let s = 0; for (let i = 0; i < ltr.length; i++) s += 1 / Math.max(.5, planOf(v, i)[0]); return ltr.length / s; };
+    const damage0 = v => { const c = Math.max(0, Math.min(1, .1 + v[CR] / 100)), m = 1 + (v[SO] + .5 * v[DI] + .5 * v[ME]) / 100; let s = 0; for (const [st, fl] of ES) { const p = 1 + Math.max(0, v[st] + v[PU]) / 100, d = Math.max(1, ((1 - c) * spell * p + c * (1.2 * spell * p + v[DC]) + v[DO] + v[fl]) * m); s += 1 / d; } return ES.length / s * Math.max(1, Math.min(12, v[PA])) / 3.5; };
+    const damage = Z ? damageK : damage0;
     const tough = v => { let s = 0; for (let i = 0; i < 5; i++) s += (1 - Math.min(50, v[RES[i]]) / 100) * Math.max(.3, 1 - v[FIX[i]] / foe); s = s / 5 * (1 - (v[RD] + v[RZ]) / 200); return Math.max(20, life + v[VI]) / s; };
-    const lvl = 60 + L, score = v => Math.pow(damage(v), ea) * Math.pow(tough(v), eb) * (1 + .06 * Math.max(0, Math.min(6, v[PM]))) * (1 + .025 * Math.max(-3, Math.min(6, v[PO]))) * (1 + (.25 * (v[TA] + v[FU]) + .2 * (v[EA] + v[EM]) + .12 * (v[RA] + v[RM]) + .1 * v[HE] + .06 * v[SA] + .04 * v[PP] + .06 * (v[RC] + v[RP]) + .08 * v[PW] + .004 * v[IN] + 2 * v[INV]) / 10 / lvl);
-    return { base, damage, tough, score, own };
+    // poids du reste : tacle au contact, portée si elle sert aux sorts, retraits, soins et poussée si la classe en a
+    const W = { po: .025, pm: .06, ta: .25, fu: .25, ra: .12, rm: .12, he: .1, pw: .08, inv: 2, pa: 0 };
+    if (Z) { const ps = ltr.map(e => { const r = Z[e][Math.min(12, L >= 100 ? 11 : 7)]; return r[Math.min(r.length - 1, 1)][0]; }).filter(Boolean), avg = k => ps.length ? ps.reduce((s, p) => s + p[k], 0) / ps.length : .5, bo = avg('bo'), me = avg('me'), w = [0, 1, 2, 3].map(i => (o.kit.w.x?.[i] || 0) + ltr.reduce((s, e) => s + (o.kit.w[e]?.[i] || 0), 0) / ltr.length); W.pa = .025; W.po = .008 + .03 * bo; W.pm = .055 + .025 * me; W.ta = .12 + .3 * me; W.fu = .32 - .15 * me; W.ra = .02 + .035 * Math.min(6, w[0]); W.rm = .02 + .035 * Math.min(6, w[1]); W.he = .02 + .025 * Math.min(8, w[2]); W.pw = .02 + .02 * Math.min(6, w[3]); W.inv = .3; }
+    const lvl = 60 + L, score = v => Math.pow(damage(v), ea) * Math.pow(tough(v), eb) * (1 + W.pa * Math.max(0, Math.min(6, v[PA] - 6))) * (1 + W.pm * Math.max(0, Math.min(6, v[PM]))) * (1 + W.po * Math.max(-3, Math.min(6, v[PO]))) * (1 + (W.ta * v[TA] + W.fu * v[FU] + .2 * (v[EA] + v[EM]) + W.ra * v[RA] + W.rm * v[RM] + W.he * v[HE] + .06 * v[SA] + .04 * v[PP] + .06 * (v[RC] + v[RP]) + W.pw * v[PW] + .004 * v[IN] + W.inv * v[INV]) / 10 / lvl);
+    const plan = v => Z ? ltr.map((e, i) => { const p = planOf(v, i)[1]; return p && { el: el[i], spells: p.spells, summons: p.summons }; }).filter(Boolean) : null;
+    return { base, damage, tough, score, own, plan, kit: !!Z };
   }
 
   // Prépare la recherche. db : { items, sets } ; o : { level, elements, style, dofus, roll }
@@ -97,7 +143,7 @@
       for (let g = 0; g < 16; g++) { total(p); if (!bad(p)) break; let bi = -1, bs = -1; for (let i = 0; i < p.length; i++) if (p[i]?.c) { total(p); if (p[i].c(T)) continue; const old = p[i]; for (const x of [null, ...(by[KIND[i]] || [])]) { if (x && dup(p, x, i)) continue; p[i] = x; total(p); if (x?.c && !x.c(T)) continue; const r = M.score(buf) * Math.pow(.8, bad(p)); if (r > bs) { bs = r; bi = [i, x]; } } p[i] = old; } if (bi === -1) break; p[bi[0]] = bi[1]; }
       return report(p, tries);
     }
-    function report(p, tries) { const t = total(p), v = Float64Array.from(buf), n = bad(p); return { slots: Object.fromEntries(p.map((x, i) => [SLOTS[i], x]).filter(q => q[1]).map(([k, x]) => [k, x.it.i])), damage: M.damage(v), tough: M.tough(v), score: M.score(v), total: Object.fromEntries(DIM.map((k, i) => [k, v[i]])), bad: n, tries, pk: t.pk, own: M.own }; }
+    function report(p, tries) { const t = total(p), v = Float64Array.from(buf), n = bad(p); return { slots: Object.fromEntries(p.map((x, i) => [SLOTS[i], x]).filter(q => q[1]).map(([k, x]) => [k, x.it.i])), damage: M.damage(v), tough: M.tough(v), score: M.score(v), total: Object.fromEntries(DIM.map((k, i) => [k, v[i]])), bad: n, tries, pk: t.pk, own: M.own, plan: M.plan(v), kit: M.kit }; }
     // Note d'un équipement déjà porté, avec ses vrais totaux (Map caractéristique → valeur)
     const grade = m => { const v = Float64Array.from(M.base); m.forEach((x, k) => { if (AT[k] !== undefined) v[AT[k]] += x; }); return { damage: M.damage(v), tough: M.tough(v), score: M.score(v), total: Object.fromEntries(DIM.map((k, i) => [k, v[i]])) }; };
     return { run, grade, rate, items, sets, by, SLOTS, report };

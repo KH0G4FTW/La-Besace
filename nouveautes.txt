@@ -1,3 +1,7 @@
+1.10
+Optimiseur : choix de la classe. Le calcul utilise les vrais sorts et invocations de Dofus 3 (3.8.4.9).
+L'Osamodas, par exemple, cherche maintenant des points d'invocation.
+
 1.9
 Plusieurs personnages, reconnus tout seuls pendant le scan.
 Où trouver chaque objet, sa recette et ses composants.
