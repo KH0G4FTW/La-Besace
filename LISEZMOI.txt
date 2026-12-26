@@ -33,6 +33,10 @@ Si une infobulle est illisible, l'image de la zone d'inventaire est gardée dans
 Elle reste sur ton PC et sert seulement à corriger la lecture.
 Si une touche affichée est fausse, corrige-la dans Réglages.
 
+INFOS D'UN OBJET AU SURVOL
+Laisse la souris sur un objet, partout dans l'app : stats, conditions, dégâts et portée d'une arme, effets spéciaux.
+Pour un objet que tu portes, tu vois ta valeur et la fourchette possible. Descriptions et caractéristiques d'arme : Dofus 3 seulement.
+
 OÙ TROUVER UN OBJET (Dofus 3)
 Clique un objet porté, puis « Où le trouver, recette » : monstres, niveaux, taux, zones, conditions, recette.
 Chaque composant est cliquable et indique lui aussi où l'obtenir. Pareil dans Crafts.

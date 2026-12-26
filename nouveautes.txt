@@ -1,3 +1,6 @@
+1.11
+Passe la souris sur un objet : une bulle affiche ses stats, ta valeur exacte s'il est équipé, les dégâts et la portée des armes, les conditions et la description.
+
 1.10.1
 Mise à jour vraiment automatique : au lancement, la nouvelle version s'ouvre toute seule. En cours d'utilisation, un bandeau propose de redémarrer.
 
