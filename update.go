@@ -194,7 +194,18 @@ func cleanOld() { // l'ancien programme peut mettre un instant à se fermer
 	}
 }
 
+var relaunching sync.Mutex // un seul redémarrage, même demandé deux fois
+
 func relaunch() error {
+	if !relaunching.TryLock() {
+		return nil
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			relaunching.Unlock()
+		}
+	}()
 	if getUpd().State != "pret" {
 		return errors.New("aucune mise à jour prête")
 	}
@@ -209,6 +220,7 @@ func relaunch() error {
 		return errors.New("le redémarrage a échoué : relance la Besace toi-même")
 	}
 	logf("redémarrage pour la version %s", getUpd().Version)
+	ok = true
 	closeWindow()
 	close(quitNow)
 	return nil

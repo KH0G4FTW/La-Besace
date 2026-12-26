@@ -7,9 +7,9 @@ INSTALLER
 Sans installateur : pose LaBesace.exe dans un dossier à toi (pas dans celui du jeu) et double-clique dessus.
 
 METTRE À JOUR
-La Besace cherche une nouvelle version au démarrage puis toutes les 6 heures, la télécharge et la vérifie.
-Un bouton « Version prête : redémarrer » apparaît dans le menu. Sinon elle s'ouvre au lancement suivant.
-Tes données sont conservées. Ça se coupe dans Réglages, « Version de l'app ».
+La Besace cherche une nouvelle version au lancement, puis toutes les 30 minutes, la télécharge et la vérifie.
+Au lancement, elle s'ouvre directement sur la nouvelle version. Si tu es déjà en train de t'en servir, un bandeau en haut
+te propose de redémarrer quand tu veux. Tes données sont conservées. Ça se coupe dans Réglages, « Version de l'app ».
 
 PLUSIEURS PERSONNAGES
 La liste en haut à droite choisit le personnage affiché. Chacun garde son équipement, son niveau, ses quêtes,

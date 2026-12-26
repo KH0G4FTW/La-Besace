@@ -126,7 +126,7 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	case "GET info":
 		beat()
-		b, _ := json.Marshal(map[string]any{"version": version, "hotkey": hotkeyOK(), "top": isTop(), "scan": scanAsked()})
+		b, _ := json.Marshal(map[string]any{"version": version, "hotkey": hotkeyOK(), "top": isTop(), "scan": scanAsked(), "relance": len(os.Args) > 1 && os.Args[1] == "-relance"})
 		sendJSON(w, b)
 	case "POST journal": // lignes notées par l'interface
 		var l []string
@@ -299,6 +299,10 @@ func handler() http.Handler {
 	mux.HandleFunc("/api/", watched(apiHandler))
 	mux.HandleFunc("/ping", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("besace"))
+		if getUpd().State == "pret" { // le joueur relance l'app alors qu'une version l'attend : on passe dessus
+			go func() { time.Sleep(200 * time.Millisecond); _ = relaunch() }()
+			return
+		}
 		showWindow()
 	})
 	mux.HandleFunc("/data-dofus3.json", func(w http.ResponseWriter, r *http.Request) {

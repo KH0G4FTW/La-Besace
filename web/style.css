@@ -108,9 +108,10 @@ kbd{font:600 13px var(--num);background:var(--encre);color:var(--cuir);border-ra
 
 /* menu à réorganiser */
 #rail button{touch-action:none;user-select:none}#rail .tient{background:var(--haut);color:var(--encre);outline:2px solid var(--kama);outline-offset:-2px;cursor:grabbing}#rail.range button:not(.tient){opacity:.75}
-#rail .maj{color:var(--kama);background:var(--fond);margin-top:6px}#top .perso{max-width:230px}
+#top .perso{max-width:230px}
 /* fiche d'un objet */
 .butins{list-style:none;margin:0;padding:0}.butins li{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:6px 0;border-bottom:1px solid #3a504b}.butins small{grid-column:1/-1;color:var(--gris)}
 .nomico{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:2px 0;color:inherit}button.nomico:hover span:last-child{text-decoration:underline;text-underline-offset:3px}.nomico small{display:block;color:var(--gris)}.nomico .ico{flex:none}
-@media (max-width:760px){#rail .maj{margin:0}#top .perso{max-width:150px}}
+@media (max-width:760px){#top .perso{max-width:150px}}
 .tourk{border-left:3px solid var(--kama);padding:2px 0 2px 12px}.tourk h3{margin:0 0 3px}.tourk p{margin:0 0 4px}
+#maj{display:flex;gap:8px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 20px;background:var(--haut);border-bottom:2px solid var(--kama)}#maj[hidden]{display:none}

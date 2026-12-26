@@ -1,3 +1,6 @@
+1.10.1
+Mise à jour vraiment automatique : au lancement, la nouvelle version s'ouvre toute seule. En cours d'utilisation, un bandeau propose de redémarrer.
+
 1.10
 Optimiseur : choix de la classe. Le calcul utilise les vrais sorts et invocations de Dofus 3 (3.8.4.9).
 L'Osamodas, par exemple, cherche maintenant des points d'invocation.

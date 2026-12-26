@@ -14,7 +14,7 @@ Elle ne touche pas au jeu : ni mémoire, ni réseau, ni fichiers, et elle n'envo
 2. Écris les changements en haut de `nouveautes.txt`, sous le nouveau numéro, suivis d'une ligne vide.
 3. Mets le même numéro dans `version.txt` (par exemple `1.9.1`) et envoie le tout sur `main`.
 
-GitHub fabrique alors l'app et l'installateur, puis les publie. Les Besaces déjà installées se mettent à jour au lancement suivant, ou dans les 6 heures. Sans nouveau numéro dans `version.txt`, rien ne part.
+GitHub fabrique alors l'app et l'installateur, puis les publie. Les Besaces déjà installées se mettent à jour au lancement suivant, ou proposent de redémarrer dans la demi-heure. Sans nouveau numéro dans `version.txt`, rien ne part.
 
 Sur ton PC, avec Go 1.23, Node et NSIS : `build/publier.sh` remplit le dossier `sortie`.
 

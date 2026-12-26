@@ -89,9 +89,10 @@ document.addEventListener('keydown', e => { const b = e.target.closest?.('#rail 
 A.navreset = () => { S.nav = []; up(); toast('Menu remis dans l\'ordre d\'origine'); };
 function draw() {
   const f = document.activeElement, key = f && (f.id || f.dataset?.f), sel = key && f.selectionStart !== undefined ? [f.selectionStart, f.selectionEnd] : null;
-  if (!UI.held) $('#rail').innerHTML = `<div class="marque">La Besace</div>` + menu().map(([k, n]) => `<button data-a="nav" data-v="${k}" title="${n}" aria-label="${n}"${S.view === k ? ' aria-current="page"' : ''}${k === 'reglages' ? ' class="bas"' : ''}>${svg(k)}<span>${n}</span></button>`).join('') + majBtn();
+  if (!UI.held) $('#rail').innerHTML = `<div class="marque">La Besace</div>` + menu().map(([k, n]) => `<button data-a="nav" data-v="${k}" title="${n}" aria-label="${n}"${S.view === k ? ' aria-current="page"' : ''}${k === 'reglages' ? ' class="bas"' : ''}>${svg(k)}<span>${n}</span></button>`).join('');
   const [bar, body] = V[S.view]();
   $('#top').innerHTML = `<h1>${VIEWS.find(v => v[0] === S.view)[1]}</h1>${bar}<button data-a="overlay" id="ov" aria-pressed="${S.ui.top}" title="Garder la fenêtre au-dessus du jeu, en format réduit">Overlay</button>${persoSel()}`;
+  const mb = $('#maj'), mh = majBar(); if (mb.innerHTML !== mh) mb.innerHTML = mh; mb.hidden = !mh;
   $('#view').innerHTML = body; if (UI.dlg) $('#dlg').innerHTML = UI.dlg();
   $('#dlg').hidden = !UI.dlg; if (S.view === 'elevage' && ED) { trees(); UI.trOn = S.el.t; }
   if (key) { const n = document.getElementById(key) || document.querySelector(`[data-f="${CSS.escape(key)}"]`); if (n) { n.focus(); if (sel && sel[0] !== null) try { n.setSelectionRange(...sel); } catch { } } }
@@ -891,10 +892,14 @@ V.notes = () => { const n = note(); return ['', `<div class="deux"><div class="p
 A.note = t => { S.curNote = t.dataset.id; up(); }; A.nnew = () => { const n = { id: uid(), n: 'Note ' + (S.notes.length + 1), t: '' }; S.notes.push(n); S.curNote = n.id; up(); $('#nt').focus(); }; A.ndel = () => undoable('Note supprimée', () => { const n = note(); S.notes = S.notes.filter(x => x !== n); }); CH.nn = t => { note().n = t.value.trim() || 'Sans titre'; up(); }; IN.nt = t => { note().t = t.value; save(); };
 
 /* ---------- mise à jour de l'app ---------- */
-let MJ = { state: '' }, mjT = 0;
-const majBtn = () => MJ.state === 'pret' ? `<button data-a="majgo" class="maj" title="Redémarrer sur la version ${esc(MJ.version)}">${svg('prog')}<span>Version ${esc(MJ.version)} prête : redémarrer</span></button>` : '';
+let MJ = { state: '' }, mjT = 0, mjAt = 0;
+const majBar = () => MJ.state === 'pret' && !UI.majno ? `<b>La version ${esc(MJ.version)} est prête.</b><span class="ligne"><button class="plein" data-a="majgo" id="majgo">Redémarrer la Besace</button><button data-a="majno" id="majno">Plus tard</button></span>` : '';
+A.majno = () => { UI.majno = true; render(); };
+// Au lancement, tant que le joueur n'a touché à rien, la nouvelle version s'ouvre d'elle-même. Une seule fois : jamais juste après un redémarrage.
+const boot = { t: Date.now(), used: false }; for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => boot.used = true, { capture: true, passive: true });
+const majAuto = () => S.maj && info && !info.relance && !boot.used && !UI.dlg && !SC.on && Date.now() - boot.t < 60000;
 const majTxt = () => ({ cherche: 'Recherche…', telecharge: `Téléchargement de la version ${MJ.version}${MJ.size ? ` : ${Math.round(MJ.done / MJ.size * 100)} %` : '…'}`, pret: `Version ${MJ.version} installée. Elle s'ouvrira au prochain lancement, ou tout de suite si tu redémarres.${MJ.notes ? '\n' + MJ.notes : ''}`, ajour: 'Tu as la dernière version.', erreur: /404/.test(MJ.err) ? 'Aucune version publiée trouvée pour le moment.' : `Mise à jour impossible : ${MJ.err}.` }[MJ.state] || '');
-async function majLook(ask) { if (!NATIVE) return ask && toast("Les mises à jour fonctionnent dans l'app Windows."); clearTimeout(mjT); try { if (ask) await api('maj', 'POST'); const was = MJ.state; MJ = await api('maj'); const e = $('#majt'); if (e) e.textContent = majTxt(); if (MJ.state !== was && (MJ.state === 'pret' || S.view === 'reglages')) render(); if (['cherche', 'telecharge'].includes(MJ.state)) mjT = setTimeout(majLook, 700); } catch (e) { if (ask) toast(e.message); } }
+async function majLook(ask) { if (!NATIVE) return ask && toast("Les mises à jour fonctionnent dans l'app Windows."); clearTimeout(mjT); try { if (ask) await api('maj', 'POST'); const was = MJ.state; MJ = await api('maj'); if (was !== MJ.state) mjAt = Date.now(); if (MJ.state === 'pret' && was !== 'pret' && majAuto()) { toast(`Mise à jour vers la version ${MJ.version}…`); return setTimeout(A.majgo, 900); } const e = $('#majt'); if (e) e.textContent = majTxt(); if (MJ.state !== was && (MJ.state === 'pret' || S.view === 'reglages')) render(); if (['cherche', 'telecharge'].includes(MJ.state)) mjT = setTimeout(majLook, 700); } catch (e) { if (ask) toast(e.message); } }
 A.majask = () => majLook(true); CH.majauto = t => { S.maj = t.checked; up(); };
 A.majgo = async () => { try { await flush(); await api('maj/relance', 'POST'); } catch (e) { toast(e.message); } };
 A.jopen = () => api('journal/ouvrir', 'POST').catch(e => toast(e.message));
@@ -941,7 +946,7 @@ window.besaceOverlay = on => { S.ui.top = on; up(); };
   if (NATIVE) {
     info = await api('info').catch(() => null); if (S.view === 'reglages') render();
     if (Date.now() - (S.checked || 0) > 7 * 864e5) update(true);
-    if (S.suivi.show) startTrack(); if (S.sorts.on) startSorts(); await majLook(); if (S.maj && MJ.state !== 'pret') setTimeout(() => majLook(true), 4000); setInterval(() => { if (S.maj && MJ.state !== 'pret') majLook(true); }, 6 * 36e5);
+    if (S.suivi.show) startTrack(); if (S.sorts.on) startSorts(); await majLook(); if (S.maj && MJ.state !== 'pret') majLook(true); setInterval(() => { if (S.maj && MJ.state !== 'pret') majLook(true); }, 30 * 60000); addEventListener('focus', () => { if (S.maj && MJ.state !== 'pret' && Date.now() - mjAt > 10 * 60000) { mjAt = Date.now(); majLook(true); } });
     setInterval(async () => { try { const i = await api('info'); if (i.top !== S.ui.top) { S.ui.top = i.top; up(); } if (info && i.scan !== info.scan) { info.scan = i.scan; if (UI.dlg !== scanDlg) { await setGame('dofus3'); S.view = 'equip'; UI.dlg = null; render(); await A.scan(); } A.scgo(); } } catch { } }, 1000);
   }
   addEventListener('pagehide', () => { if (NATIVE) fetch('/api/state', { method: 'PUT', keepalive: JSON.stringify(S).length < 6e4, headers: { 'X-Besace': BESACE_TOKEN }, body: JSON.stringify(S) }); else flush(); });
