@@ -45,6 +45,14 @@ Les taux sont les taux de base, à 100 de prospection, d'après DofusDB.
 KAMAS (Dofus 3)
 « Lire mes kamas en jeu », puis ouvre ton inventaire : le montant du bas est lu. L'écart avec ton solde est noté.
 
+VENDRE À L'HÔTEL DE VENTE (Dofus 3)
+Onglet Vente, choisis ton objet : la Besace lit le moins cher pour la même taille de lot, copie ton prix (1 kama de
+moins, ou le même prix, au choix) et l'affiche en haut du jeu. Clique dans « Prix du lot » si besoin, Ctrl+V, puis
+« Mettre en vente ». Elle n'écrit et ne clique jamais à ta place.
+Rien n'est copié si un chiffre est illisible, si personne ne vend cette taille de lot, ou si le moins cher est sous la
+moitié du prix moyen. Si le moins cher c'est déjà toi, elle garde ton prix. Réglages dans l'onglet Kamas.
+La fenêtre du jeu doit faire au moins 1600 x 900.
+
 MENU
 Garde le clic une demi-seconde sur une catégorie, puis glisse-la où tu veux.
 

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -50,7 +51,10 @@ var (
 	gameCB   = syscall.NewCallback(gameProc)
 )
 
-const wmHint = 0x8001
+const (
+	wmHint = 0x8001
+	wmCopy = 0x8002 // l : montant à copier
+)
 
 func gameProc(h, _ uintptr) uintptr {
 	if v, _, _ := pVisible.Call(h); v == 0 {
@@ -124,6 +128,11 @@ func hintProc(h, m, w, l uintptr) uintptr {
 			pShow.Call(h, 0)
 		}
 		return 0
+	case wmCopy: // le presse-papiers se remplit depuis le fil de cette fenêtre, et seulement quand le joueur est dans Dofus
+		if f, _, _ := pForeground.Call(); f == 0 || !isGame(f) || !copyText(h, strconv.Itoa(int(l))) {
+			return 0
+		}
+		return 1
 	case wmHint:
 		layoutHint(h)
 		return 0
@@ -274,6 +283,14 @@ func showHint(q hintReq) bool {
 	hintMu.Unlock()
 	pPostMsg.Call(hintWin, wmHint, 0, 0)
 	return findGame() != 0
+}
+
+// copyPrice copie un montant, rien d'autre. Le coller dans Dofus et mettre en vente reste au joueur.
+func copyPrice(n int) bool {
+	hintOnce.Do(func() { go hintLoop() })
+	<-hintUp
+	r, _, _ := pSendMsg.Call(hintWin, wmCopy, 0, uintptr(n))
+	return r == 1
 }
 
 // ---- raccourcis personnalisés : lecture seule du fichier de réglages de Dofus

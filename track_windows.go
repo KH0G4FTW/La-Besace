@@ -16,6 +16,7 @@ import (
 
 var (
 	pForeground = user32.NewProc("GetForegroundWindow")
+	pSendMsg    = user32.NewProc("SendMessageW")
 	pWinRect    = user32.NewProc("GetWindowRect")
 	pSetCapture = user32.NewProc("SetCapture")
 	pRelCapture = user32.NewProc("ReleaseCapture")

@@ -23,3 +23,4 @@ func shotGame([4]int) ([]byte, int, int, int, int, error) {
 func gameKeys() map[string]string                { return map[string]string{} }
 func showHint(hintReq) bool                      { return false }
 func showBadges([]byte, int, int, int, int) bool { return true }
+func copyPrice(int) bool                         { return false }

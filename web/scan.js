@@ -84,6 +84,8 @@
       return worker;
     })().catch(e => { starting = null; throw e; });
   }
+  // Le moteur garde ses réglages d'une lecture à l'autre : une seule lecture à la fois, réglages compris.
+  const alone = (() => { let q = Promise.resolve(); return f => { const p = q.then(f); q = p.catch(() => { }); return p; }; })();
   const root_ = () => globalThis;
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   // Texte sombre sur fond clair, agrandi : c'est ce que le moteur lit le mieux.
@@ -96,8 +98,7 @@
     g.putImageData(d, 0, 0); return c;
   }
   async function lines(src, r, scale, psm) {
-    const w = await engine(); await w.setParameters({ tessedit_pageseg_mode: String(psm), preserve_interword_spaces: '0', user_defined_dpi: '150' });
-    const { data } = await w.recognize(prep(src, r, scale), {}, { blocks: true, text: false }), out = [];
+    const w = await engine(), { data } = await alone(async () => { await w.setParameters({ tessedit_pageseg_mode: String(psm), preserve_interword_spaces: '0', user_defined_dpi: '150' }); return w.recognize(prep(src, r, scale), {}, { blocks: true, text: false }); }), out = [];
     for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines) { const t = l.text.trim(); if (t.length > 2) out.push({ text: t, conf: l.confidence, bbox: { x0: r.x + l.bbox.x0 / scale, x1: r.x + l.bbox.x1 / scale, y0: r.y + l.bbox.y0 / scale, y1: r.y + l.bbox.y1 / scale }, words: (l.words || []).map(w => ({ text: w.text, bbox: { x0: r.x + w.bbox.x0 / scale, x1: r.x + w.bbox.x1 / scale, y0: r.y + w.bbox.y0 / scale, y1: r.y + w.bbox.y1 / scale } })) }); }
     return out.sort((a, b) => a.bbox.y0 - b.bbox.y0);
   }
@@ -195,6 +196,22 @@
     for (const k in TITLES) if (t.includes(k) || t.split(' ').some(w => w.length > Math.min(6, k.length - 2) && k.length > 5 && (sim(w, k, .7) >= .7 || sim(w.slice(0, k.length + 1), k, .75) >= .75))) return TITLES[k];
     return '';
   }
+  // Un nombre seul dans une zone, chiffres clairs sur fond sombre ; null au moindre doute. u : échelle (1 en 1440p).
+  async function digitsAt(src, z, u) {
+    // les chiffres un par un : leurs écarts donnent les groupes de trois, ce qui contrôle la lecture
+    const k = Math.max(2, 52 / z.h), c = cv(z.w * k, z.h * k), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, c.width, c.height);
+    const p = g.getImageData(0, 0, c.width, c.height).data, cw = c.width, ch = c.height, lum = new Float32Array(cw * ch); let top = 0; for (let i = 0; i < cw * ch; i++) { lum[i] = Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]); if (lum[i] > top) top = lum[i]; }
+    const hist = [...lum].sort((a, b) => a - b), bg = hist[hist.length >> 1]; if (top - bg < 45) return null; const col = []; for (let x = 0; x < cw; x++) { let n = 0; for (let y = 0; y < ch; y++) if (lum[y * cw + x] > bg + (top - bg) * .42) n++; col.push(n > 0); }
+    const gl = []; for (let x = 0; x < cw; x++) if (col[x]) { const a = x; while (x < cw && col[x]) x++; gl.push([a, x]); } if (!gl.length || gl.length > 13) return null; if (gl[0][0] === 0 || gl[gl.length - 1][1] === cw) return null; // un chiffre coupé par le bord
+    const gaps = gl.slice(1).map((q, i) => q[0] - gl[i][1]), sp = 5.2 * u * k, cut = [], lens = []; let run = 1; gaps.forEach((q, i) => { if (q > sp) { lens.push(run); cut.push(i); run = 1; } else run++; }); lens.push(run);
+    // chaque chiffre est recopié au net, espacé : le moteur les lit bien mieux ainsi qu'en caractères fins et serrés
+    const pad = 16, out = cv(gl.reduce((s, q) => s + q[1] - q[0] + 13, 0) + 2 * pad, ch + 2 * pad), o = out.getContext('2d', { willReadFrequently: true }), im = o.createImageData(out.width, out.height); im.data.fill(255); let at = pad;
+    for (const [a, b] of gl) { for (let y = 0; y < ch; y++) for (let x = a; x < b; x++) { const v = 255 - Math.max(0, Math.min(1, (lum[y * cw + x] - bg) / (top - bg))) * 255, i = ((y + pad) * out.width + at + x - a) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; } at += b - a + 13; } o.putImageData(im, 0, 0);
+    const e = await engine(), got = []; for (const s of [1, 1.5, .8, 1.25, .65]) { const t = cv(out.width * s, out.height * s), q = t.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, t.width, t.height); q.imageSmoothingQuality = 'high'; q.drawImage(out, 0, 0, t.width, t.height);
+      const r = await alone(async () => { await e.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '0', user_defined_dpi: '150', tessedit_char_whitelist: '0123456789' }); try { return (await e.recognize(t)).data.text.replace(/\D/g, ''); } finally { await e.setParameters({ tessedit_char_whitelist: '' }); } }); got.push(r); if (got.filter(v => v === r).length > 1 && r.length === gl.length) break; }
+    const v = got.find((t, i) => t.length === gl.length && got.indexOf(t) !== i), ok = lens.every((n, i) => i ? n === 3 : n <= 3) || lens.length === 1; digitsAt.last = { got, lens, n: gl.length };
+    return v && ok && (v === '0' || v[0] !== '0') ? +v : null;
+  }
   // ---- argent du personnage : au pied de l'inventaire, à gauche du symbole vert des kamas
   async function kamas(src, win) { // win : { x, y, u } de l'inventaire ; renvoie un nombre sûr, ou null
     const u = win.u, W = src.width, H = src.height, X = Math.max(0, Math.round(win.x + 868 * u)), w = Math.min(W - X, Math.round(40 * u)), Y = Math.max(0, Math.round(win.y + 690 * u)), h = Math.min(H - Y, Math.round(230 * u)); if (w < 12 || h < 20) return null;
@@ -202,19 +219,7 @@
     for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 1] > 170 && d[i + 1] - d[i + 2] > 70 && d[i] > 120 && d[i + 1] >= d[i]) n++; } rows.push(n > 3 * u ? 1 : 0); }
     let best = null; for (let y = 0; y < h; y++) if (rows[y]) { let e = y; while (e < h && (rows[e] || rows[e + 1] || rows[e + 2])) e++; if (e - y > 10 * u && e - y < 24 * u) best = [y, e]; y = e; } if (!best) return null;
     const cy = Y + (best[0] + best[1]) / 2, z = { x: Math.round(win.x + 690 * u), y: Math.round(cy - 13 * u), w: Math.round(183 * u), h: Math.round(26 * u) }; z.y = Math.max(0, z.y); if (z.y + z.h > H || z.x < 0) return null;
-    // les chiffres un par un : leurs écarts donnent les groupes de trois, ce qui contrôle la lecture
-    const k = Math.max(2, 52 / z.h), c = cv(z.w * k, z.h * k), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, c.width, c.height);
-    const p = g.getImageData(0, 0, c.width, c.height).data, cw = c.width, ch = c.height, lum = new Float32Array(cw * ch); let top = 0; for (let i = 0; i < cw * ch; i++) { lum[i] = Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]); if (lum[i] > top) top = lum[i]; }
-    const hist = [...lum].sort((a, b) => a - b), bg = hist[hist.length >> 1]; if (top - bg < 45) return null; const col = []; for (let x = 0; x < cw; x++) { let n = 0; for (let y = 0; y < ch; y++) if (lum[y * cw + x] > bg + (top - bg) * .42) n++; col.push(n > 0); }
-    const gl = []; for (let x = 0; x < cw; x++) if (col[x]) { const a = x; while (x < cw && col[x]) x++; gl.push([a, x]); } if (!gl.length || gl.length > 13) return null;
-    const gaps = gl.slice(1).map((q, i) => q[0] - gl[i][1]), sp = 5.2 * u * k, cut = [], lens = []; let run = 1; gaps.forEach((q, i) => { if (q > sp) { lens.push(run); cut.push(i); run = 1; } else run++; }); lens.push(run);
-    // chaque chiffre est recopié au net, espacé : le moteur les lit bien mieux ainsi qu'en caractères fins et serrés
-    const pad = 16, out = cv(gl.reduce((s, q) => s + q[1] - q[0] + 13, 0) + 2 * pad, ch + 2 * pad), o = out.getContext('2d', { willReadFrequently: true }), im = o.createImageData(out.width, out.height); im.data.fill(255); let at = pad;
-    for (const [a, b] of gl) { for (let y = 0; y < ch; y++) for (let x = a; x < b; x++) { const v = 255 - Math.max(0, Math.min(1, (lum[y * cw + x] - bg) / (top - bg))) * 255, i = ((y + pad) * out.width + at + x - a) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; } at += b - a + 13; } o.putImageData(im, 0, 0);
-    const e = await engine(), got = []; for (const s of [1, 1.5, .8, 1.25, .65]) { const t = cv(out.width * s, out.height * s), q = t.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, t.width, t.height); q.imageSmoothingQuality = 'high'; q.drawImage(out, 0, 0, t.width, t.height);
-      await e.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '0', user_defined_dpi: '150', tessedit_char_whitelist: '0123456789' }); let r; try { r = (await e.recognize(t)).data.text.replace(/\D/g, ''); } finally { await e.setParameters({ tessedit_char_whitelist: '' }); } got.push(r); if (got.filter(v => v === r).length > 1 && r.length === gl.length) break; }
-    const v = got.find((t, i) => t.length === gl.length && got.indexOf(t) !== i), ok = lens.every((n, i) => i ? n === 3 : n <= 3) || lens.length === 1; kamas.last = { got, lens, n: gl.length };
-    return v && ok && (v === '0' || v[0] !== '0') ? +v : null;
+    const v = await digitsAt(src, z, u); kamas.last = digitsAt.last; return v;
   }
   // ---- panneau Caractéristiques. Positions pour une largeur de 462 px.
   const ROWS = { pa: 12, pm: 8, portee: 31, critique: 29, puissance: 32, invocation: 28, pods: 220, prospection: 25, tacle: 26, fuite: 59, retraitpa: 64, retraitpm: 50, esquivepa: 75, esquivepm: 39, initiative: 24, soins: 121, renvoi: 249 };
@@ -372,9 +377,9 @@
   }
   async function where(src, u, dx = 0, dy = 0, last) { // src peut être un morceau d'écran décalé de (dx, dy)
     const R = (y, h, w) => ({ x: Math.max(0, 2 * u - dx), y: y * u - dy, w: w * u, h: h * u }), s = Math.max(2, 3 / u), a = whiteText(src, R(76, 32, 330), s), p = coords(a, 17 * u * s, (8 * u - R(76, 32, 330).x) * s), b = whiteText(src, R(44, 32, 760), s);
-    let zone = last?.zone || ''; if (!last || last.zs !== b.cnt) { const w = await engine(); await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '150' }); zone = ((await w.recognize(b.c, {}, { text: true })).data.text || '').trim(); }
-    let guess = null; if (!p && a.cnt > 40) { const w = await engine(); await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '150' }); const m = ((await w.recognize(a.c, {}, { text: true })).data.text || '').trim().replace(/[—–_~]/g, '-').replace(/[oO](?=[\s,.-]|$)/g, '0').match(/^\W?(-?\s?\d{1,3})\s*[,.;]\s*(-?\s?\d{1,3})(?!\d)/); if (m) guess = [+m[1].replace(/\s/g, ''), +m[2].replace(/\s/g, '')]; }
+    let zone = last?.zone || ''; if (!last || last.zs !== b.cnt) { const w = await engine(); zone = ((await alone(async () => { await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '150' }); return w.recognize(b.c, {}, { text: true }); })).data.text || '').trim(); }
+    let guess = null; if (!p && a.cnt > 40) { const w = await engine(); const m = ((await alone(async () => { await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '150' }); return w.recognize(a.c, {}, { text: true }); })).data.text || '').trim().replace(/[—–_~]/g, '-').replace(/[oO](?=[\s,.-]|$)/g, '0').match(/^\W?(-?\s?\d{1,3})\s*[,.;]\s*(-?\s?\d{1,3})(?!\d)/); if (m) guess = [+m[1].replace(/\s/g, ''), +m[2].replace(/\s/g, '')]; }
     return { ok: !!p, x: p ? p[0] : 0, y: p ? p[1] : 0, guess, zone, zs: b.cnt };
   }
-  return { kamas, followBox, follow, bottomOf, where, whiteText, shape, coords, tips, jobs, quests, questIndex, profile, title, sheet, glyphs, setDigits: d => DIGITS = d, statLine, index, read, image, all, panels, lines, engine, flat, sim };
+  return { digitsAt, kamas, followBox, follow, bottomOf, where, whiteText, shape, coords, tips, jobs, quests, questIndex, profile, title, sheet, glyphs, setDigits: d => DIGITS = d, statLine, index, read, image, all, panels, lines, engine, flat, sim };
 });

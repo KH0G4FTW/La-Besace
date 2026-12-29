@@ -169,6 +169,17 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		o, _ := json.Marshal(map[string]bool{"game": showHint(q)})
 		sendJSON(w, o)
+	case "POST copie": // un prix à coller dans l'hôtel de vente : un nombre, jamais du texte
+		var q struct {
+			N int `json:"n"`
+		}
+		b, err := body(r)
+		if err != nil || json.Unmarshal(b, &q) != nil || q.N < 1 || q.N > 2000000000 {
+			fail(w, 400, errors.New("prix illisible"))
+			return
+		}
+		o, _ := json.Marshal(map[string]bool{"ok": copyPrice(q.N)})
+		sendJSON(w, o)
 	case "POST suivi":
 		var q trackReq
 		b, err := body(r)
