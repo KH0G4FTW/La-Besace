@@ -473,6 +473,7 @@ type cursorInfo struct {
 	Y  int  `json:"y"`
 	W  int  `json:"w"`
 	H  int  `json:"h"`
+	F  bool `json:"front"` // Dofus est la fenêtre active
 }
 
 var iconSlots = make(chan struct{}, 4) // 4 téléchargements à la fois : le service est tenu par un bénévole

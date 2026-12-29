@@ -392,22 +392,24 @@ func clientArea(h uintptr) (x, y, w, ht int32, ok bool) {
 }
 
 func gameCursor() cursorInfo {
+	fg, _, _ := pForeground.Call()
+	front := fg != 0 && isGame(fg)
 	var p point
 	if ok, _, _ := pCursor.Call(uintptr(unsafe.Pointer(&p))); ok == 0 {
-		return cursorInfo{}
+		return cursorInfo{F: front}
 	}
 	h := gameUnder(p)
 	if h == 0 {
-		return cursorInfo{}
+		return cursorInfo{F: front}
 	}
 	x, y, w, ht, ok := clientArea(h)
 	if !ok {
-		return cursorInfo{}
+		return cursorInfo{F: front}
 	}
 	shotMu.Lock()
 	lastGameWin = h
 	shotMu.Unlock()
-	return cursorInfo{OK: true, X: int(p.X - x), Y: int(p.Y - y), W: int(w), H: int(ht)}
+	return cursorInfo{OK: true, F: front, X: int(p.X - x), Y: int(p.Y - y), W: int(w), H: int(ht)}
 }
 
 type bmpInfo struct {

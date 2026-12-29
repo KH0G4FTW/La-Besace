@@ -1,6 +1,10 @@
+1.12.1
+Hôtel de vente : seul le tableau « Actuellement en vente » compte, le prix moyen n'est plus regardé.
+Un message confirme que la fenêtre est reconnue.
+
 1.12
 Hôtel de vente : choisis ton objet à vendre, la Besace lit le moins cher et copie le bon prix. Ctrl+V dans « Prix du lot », c'est tout.
-Elle ne copie rien si le prix est cassé ou mal lu, et te prévient si le prix collé n'est pas le bon.
+Elle ne copie rien si le prix est mal lu, et te prévient si le prix collé n'est pas le bon.
 
 1.11
 Passe la souris sur un objet : une bulle affiche ses stats, ta valeur exacte s'il est équipé, les dégâts et la portée des armes, les conditions et la description.
